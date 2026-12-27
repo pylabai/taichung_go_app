@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台中Go 管理後台（模擬）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@flaticon/flaticon-uicons@3.3.1/css/regular/rounded.css">
+<style>
+:root{--brand:#12808a;--brand2:#25b8ad;--side:#0f2733;--side2:#163746;--bg:#f2f4f7;--card:#fff;--text:#1d1d1f;--sub:#6b7280;--line:#e6e8ec;--chip:#eef1f4;
+--blue:#2f7fd8;--green:#2e9d4f;--orange:#d97706;--red:#d0343c;--purple:#6c63d9;--r:14px;--sh:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.05)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.fi{display:inline-flex;line-height:1}
+a{color:var(--brand)}
+/* 版面 */
+#side{position:fixed;inset:0 auto 0 0;width:236px;background:var(--side);color:#c9d6dd;display:flex;flex-direction:column;z-index:20;transition:transform .25s}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;color:#fff}
+.logo img{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:cover}
+.logo b{font-size:17px;display:block;letter-spacing:.5px}.logo small{font-size:11px;color:#8fb3bf}
+#nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 10px 16px;scrollbar-width:none;-ms-overflow-style:none}
+#nav::-webkit-scrollbar{display:none}
+.ng{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font-size:12px;color:#8fb3bf;margin:8px 0 2px;padding:8px 10px;letter-spacing:1px;cursor:pointer;border-radius:8px;text-align:left}
+.ng:hover{background:var(--side2);color:#fff}
+.ng .chev{margin-left:auto;font-size:10px;transition:transform .25s}
+.ng[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+.ng .gdot{width:6px;height:6px;border-radius:50%;background:var(--brand2);display:none}
+.ng[aria-expanded="false"].has-on{color:#fff}.ng[aria-expanded="false"].has-on .gdot{display:inline-block}
+.ng .gcnt{background:var(--red);color:#fff;font-size:10.5px;border-radius:9px;padding:0 6px;line-height:17px;letter-spacing:0;display:none}
+.ng[aria-expanded="false"] .gcnt{display:inline-block}
+.gw{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}
+.gw.closed{grid-template-rows:0fr}.gw>div{overflow:hidden;min-height:0}
+.navtools{display:flex;justify-content:flex-end;gap:4px;padding:0 12px 2px}
+.navtools button{border:0;background:none;color:#6f8f9b;font-size:11.5px;cursor:pointer;padding:2px 6px;border-radius:6px}.navtools button:hover{color:#fff;background:var(--side2)}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:#c9d6dd;text-decoration:none;font-size:14px;cursor:pointer}
+.ni .fi{font-size:16px;width:18px;justify-content:center}
+.ni:hover{background:var(--side2);color:#fff}
+.ni.on{background:var(--brand);color:#fff;font-weight:600}
+.ni .cnt{margin-left:auto;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:0 6px;line-height:18px}
+.sidefoot{padding:12px 18px;font-size:11px;color:#6f8f9b;border-top:1px solid #1d4252}
+#main{margin-left:236px;min-height:100%;display:flex;flex-direction:column}
+#top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 24px}
+#burger{display:none;border:0;background:none;font-size:20px;cursor:pointer}
+.crumb{font-size:12px;color:var(--sub)}.ptitle{font-size:19px;font-weight:700}
+.gsearch{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:10px;padding:7px 12px;width:280px;max-width:36vw}
+.gsearch input{border:0;background:none;outline:0;flex:1;min-width:0}
+.env{background:#fff4e5;color:var(--orange);border:1px solid #fcd9a8;font-size:12px;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.ibtn{position:relative;border:0;background:var(--chip);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;cursor:pointer;font-size:16px}
+.ibtn .dot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid #fff}
+.me{display:flex;align-items:center;gap:8px;font-size:13px}.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;display:grid;place-items:center;font-weight:700}
+#view{padding:22px 24px 40px;flex:1}
+/* 元件 */
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}.g21{grid-template-columns:2fr 1fr}.g12{grid-template-columns:1fr 2fr}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;min-width:0}
+.ch{display:flex;align-items:center;gap:10px;margin:-2px 0 14px}.ch h3{margin:0;font-size:15px}.ch .sp{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kpi{display:flex;gap:14px;align-items:flex-start}
+.kpi .ki{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex:none}
+.kpi .kl{color:var(--sub);font-size:13px}.kpi .kv{font-size:24px;font-weight:700;line-height:1.25}.kpi .kd{font-size:12px}
+.up{color:var(--green)}.down{color:var(--red)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:#cfd5dc;background:#fafbfc}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.pri:hover{background:#0e6d76}
+.btn.dan{color:var(--red);border-color:#f3c6c9}.btn.sm{padding:4px 10px;font-size:12.5px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:none;color:var(--brand)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 9px;border-radius:20px;white-space:nowrap;font-weight:500}
+.b-green{background:#e6f6ec;color:#1f7a3d}.b-red{background:#fdecee;color:#b4232c}.b-orange{background:#fff3e0;color:#b45309}.b-blue{background:#e7f0fc;color:#1d5fae}.b-gray{background:#eef0f3;color:#555}.b-purple{background:#efedfd;color:#5148c2}.b-teal{background:#e0f4f3;color:#0e6d76}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#f7f8fa;color:var(--sub);font-weight:600;text-align:left;padding:10px 12px;white-space:nowrap;border-bottom:1px solid var(--line);position:sticky;top:0}
+td{padding:10px 12px;border-bottom:1px solid #f0f1f4;vertical-align:middle}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcfc}
+td.act{white-space:nowrap;text-align:right}
+.muted{color:var(--sub)}.sm{font-size:12px}.b{font-weight:700}.nowrap{white-space:nowrap}
+.clip{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--chip);padding:4px;border-radius:11px;width:max-content;max-width:100%;overflow:auto}
+.tab{border:0;background:none;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--sub);white-space:nowrap}
+.tab.on{background:#fff;color:var(--text);font-weight:600;box-shadow:var(--sh)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.inp,select.inp,textarea.inp{border:1px solid var(--line);border-radius:9px;padding:7px 11px;background:#fff;outline:0;min-width:0}
+.inp:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(37,184,173,.15)}
+.sw{position:relative;width:40px;height:22px;flex:none;display:inline-block}
+.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;background:#cfd5dc;border-radius:22px;cursor:pointer;transition:.2s}
+.sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--brand2)}.sw input:checked+span:before{transform:translateX(18px)}
+.row{display:flex;align-items:center;gap:10px}.row.sb{justify-content:space-between}
+.list .li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f0f1f4}.list .li:last-child{border-bottom:0}
+.li .lic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:15px}
+.li .lt{flex:1;min-width:0}
+.stat{display:flex;align-items:center;gap:6px;font-size:13px}.stat i.d{width:8px;height:8px;border-radius:50%;display:inline-block}
+.bar{height:8px;background:#eef0f3;border-radius:8px;overflow:hidden}.bar>i{display:block;height:100%;border-radius:8px}
+.hbars .hb{display:grid;grid-template-columns:110px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sub)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.fld{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}.fld>span{font-size:13px;color:var(--sub);font-weight:500}
+.fld .inp{width:100%}.fld textarea{min-height:84px;resize:vertical}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.chk{display:flex;align-items:center;gap:8px;margin:4px 0 12px;cursor:pointer}
+.note{background:#eef8f8;border:1px solid #cdebe9;color:#0e5f66;border-radius:10px;padding:10px 12px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.empty{padding:30px;text-align:center;color:var(--sub)}
+/* 對話視窗 */
+#mask{position:fixed;inset:0;background:rgba(15,23,32,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#mask.on{display:flex}
+.modal{background:#fff;border-radius:16px;width:560px;max-width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .18s ease}
+.modal.wide{width:760px}
+@keyframes pop{from{transform:scale(.97);opacity:0}}
+.mh{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}.mh h3{margin:0;font-size:16px}.mh .x{margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer;color:var(--sub)}
+.mb{padding:18px 20px;overflow:auto}.mf{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1d2b33;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;z-index:60;pointer-events:none;display:flex;gap:8px;align-items:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.drop{position:absolute;right:0;top:46px;width:330px;background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:8px;display:none;z-index:30}
+.drop.on{display:block}.drop .li{padding:10px;border-radius:10px;cursor:pointer;border:0}.drop .li:hover{background:#f5f7f8}
+/* 手機預覽 */
+.phone{width:250px;margin:0 auto;border:8px solid #1d2b33;border-radius:34px;background:#f2f3f6;padding:14px 12px;min-height:420px}
+.ph-card{border-radius:14px;padding:12px;color:#fff;margin-bottom:8px;font-size:13px}
+.ph-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ph-tile{background:#fff;border-radius:12px;padding:10px 4px;text-align:center;font-size:11px}
+.ph-tile .fi{font-size:18px;color:var(--brand);display:block;margin-bottom:4px}
+.marq{background:#fff;border-radius:10px;padding:7px 10px;font-size:11.5px;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.push{background:rgba(255,255,255,.95);border-radius:14px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.12);font-size:12.5px}
+.chat{display:flex;flex-direction:column;gap:8px}.bub{max-width:80%;padding:8px 12px;border-radius:14px;font-size:13px}
+.bub.u{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}.bub.a{background:#f0f2f5;border-bottom-left-radius:4px}
+.sortrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;background:#fff}
+.sortrow .fi.big{font-size:18px;color:var(--brand);width:22px}
+.sortrow .mv{display:flex;gap:4px;margin-left:auto}
+.perm td,.perm th{text-align:center}.perm td:first-child,.perm th:first-child{text-align:left}
+.srcs .src{border:1px solid var(--line);border-radius:12px;padding:14px}
+@media (max-width:1200px){.g4{grid-template-columns:repeat(2,1fr)}.g21,.g12{grid-template-columns:1fr}}
+@media (max-width:900px){#side{transform:translateX(-100%)}#side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.3)}#main{margin-left:0}#burger{display:block}.g3,.g2{grid-template-columns:1fr}.gsearch{display:none}.env{display:none}#view{padding:16px}}
+@media (max-width:560px){.g4{grid-template-columns:1fr}.frow{grid-template-columns:1fr}.me span{display:none}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="logo"><img src="assets/logo.webp" alt=""><div><b>台中Go 後台</b><small>MaaS 營運管理系統</small></div></div>
+  <nav id="nav" aria-label="主選單"></nav>
+  <div class="sidefoot">臺中市政府交通局 · 模擬原型 v1.0<br>資料皆為示意，非正式系統</div>
+</aside>
+<div id="main">
+  <header id="top">
+    <button id="burger" aria-label="開啟選單"><i class="fi fi-rr-menu-burger"></i></button>
+    <div><div class="crumb" id="crumb"></div><div class="ptitle" id="ptitle"></div></div>
+    <label class="gsearch"><i class="fi fi-rr-search"></i><input id="gq" placeholder="搜尋路線、消息、訂單、景點…（Enter）"></label>
+    <span class="env">● 模擬環境</span>
+    <div style="position:relative"><button class="ibtn" id="bell" aria-label="通知"><i class="fi fi-rr-bell"></i><i class="dot"></i></button><div class="drop" id="drop"></div></div>
+    <div class="me"><div class="av">管</div><span>系統管理員<br><small class="muted">超級管理員</small></span></div>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="mask"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fi=n=>`<i class="fi fi-rr-${n}"></i>`;
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const NOW=new Date(),TODAY=ymd(NOW);
+const dAgo=n=>{const d=new Date(NOW);d.setDate(d.getDate()-n);return d};
+const money=n=>'$'+Number(n).toLocaleString();
+const num=n=>Number(n).toLocaleString();
+let sd=20261227;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(R()*a.length)];const ri=(a,b)=>a+Math.floor(R()*(b-a+1));
+const badge=(t,c)=>`<span class="badge b-${c}">${esc(t)}</span>`;
+function toast(m){const t=$('#toast');t.innerHTML=fi('check-circle')+esc(m);t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ============ 模擬資料（取自台中Go App 原型） ============ */
+const APP={
+ routes:[['綠美圖會展中心巡迴公車','水湳轉運中心 - 捷運文華高中站 - 水湳轉運中心'],['1','中臺科技大學校區 - 捷運四維國小站'],['3','新光里 - 新烏日車站'],['5','臺中車站 - 僑光科技大學'],['6','干城站 - 忠義里'],['6副','干城站 - 東勢區公所'],['8','臺中刑務所演武場 - 逢甲大學'],['23','中科管理局 - 中興東南路口'],['25','愛麗絲國際大飯店 - 水湳轉運中心'],['73','統聯轉運站 - 文英兒童公園'],['82','水湳轉運中心 - 臺中車站 - 水湳轉運中心'],['82延','水湳轉運中心 - 高鐵臺中站'],['88','宜寧中學 - 麗園公園'],['157','捷運文心森林公園站 - 大甲區公所'],['158','朝陽科技大學 - 捷運九德站'],['300','靜宜大學 - 臺中車站'],['360','都會南街 - 大肚車站'],['綠1','松竹早溪西路口 - 仁友停車場'],['黃1','臺中車站 - 豐原區公所'],['市民1','市政府 - 臺中火車站']],
+ shuinan:['綠美圖會展中心巡迴公車','8','23','25','82','82延','88','157'],
+ ops:['臺中客運','統聯客運','巨業交通','全航客運','豐原客運','仁友客運','中鹿客運'],
+ stops:['水湳轉運中心','中清文心路口','逢甲大學','福星路口','西屯路口','朝馬','臺中車站','市政府','新光三越','科博館','忠孝國小','臺中公園','文心森林公園','僑光科大','中國醫藥大學','惠來路口','秋紅谷','大墩十一街','公益路口','美術館'],
+ news:[['2026-12-21','公車消息','統聯客運73路自116年1月4日起調整發車時刻，敬請多加留意。'],['2026-12-21','公車消息','360路自116年1月4日起，調整發車時刻，敬請多加留意。'],['2026-12-18','公車消息','因配合石岡區豐勢路道路施工，本市90（含延駛）路線改道行駛'],['2026-12-18','公車消息','因配合石岡區豐勢路道路施工，本市889路改道行駛'],['2026-12-15','公車消息','臺中市公車路線調整公告：300路尖峰時段加開班次'],['2026-12-10','公車消息','因應跨年活動交通管制，市府周邊公車臨時改道'],['2026-04-23','公車消息','即日起臺中國際機場公車月台實施公車路線分流措施'],['2026-12-20','MaaS消息','台中Go加入Taiwan PASS！48小時暢玩台中，搭乘更方便'],['2026-12-01','MaaS消息','市民限定乘車碼上線，享受十公里免費優惠'],['2026-11-15','MaaS消息','時數型QR套票開賣，24小時、48小時任你搭']],
+ notices:[{no:'73',type:'停駛',from:'2026-12-31',to:'2026-12-31',last:2,t:'跨年交通管制，12/31 晚間末 2 班停駛'},{no:'73',type:'改點',from:'2027-01-04',to:'',last:0,t:'統聯客運73路自116年1月4日起調整發車時刻'},{no:'360',type:'改點',from:'2027-01-04',to:'',last:0,t:'360路自116年1月4日起調整部分班次發車時刻'},{no:'300',type:'改道',from:'2026-12-10',to:'2027-01-01',last:0,t:'因應跨年活動交通管制，市府周邊臨時改道'}],
+ spots:[['霧峰林家花園林獻堂博物館','藝術空間','臺中市霧峰區萊園路91號','04-23391761',80000],['松鶴部落','特色文化','臺中市和平區台8線','無',134000],['東勢河濱公園','公園綠地','臺中市東勢區東勢河濱','無',76000],['臺中國家歌劇院','藝術空間','臺中市西屯區惠來路二段101號','04-24155777',212000],['高美濕地','自然生態','臺中市清水區美堤街','04-26565123',305000],['審計新村','特色文化','臺中市西區民生路368巷','無',158000],['彩虹眷村','特色文化','臺中市南屯區春安路56巷','無',98000],['臺中公園','公園綠地','臺中市北區雙十路一段65號','04-22224802',121000]],
+ shops:[['55688 台灣大車隊','休閒育樂','55688','臺北市中山區長安東路二段162號6樓'],['阿亮香菇園','百貨零售','04-25621234','臺中市新社區協興街'],['宮原眼科','美食饗宴','04-22271927','臺中市中區中山路20號'],['臺中國家歌劇院','休閒育樂','04-24155777','臺中市西屯區惠來路二段101號']],
+ events:[['115-116年探索臺中之美 引客獎勵方案','2026-02-15','2027-03-08',31450],['搭乘澳門航空 遊臺中享商家優惠','2026-05-01','2027-12-31',5486],['「憑真航空登機證」暢遊台中 享商家優惠','2026-05-13','2027-02-28',9839],['2026 嗨刻臺中','2026-07-01','2026-12-31',16939],['國旅補助 暢遊臺中','2026-10-01','2026-12-31',125636],['臺中耶誕嘉年華','2026-12-05','2026-12-27',22051]],
+ pkgs:[{id:'p24',n:'24小時 QR 套票',d:'市區公車、捷運、YouBike 24 小時內無限搭乘',amt:150,on:true},{id:'p48',n:'48小時 QR 套票',d:'市區公車、捷運、YouBike 48 小時內無限搭乘',amt:250,on:true},{id:'tp',n:'Taiwan PASS 台中 48h',d:'結合景點優惠之觀光套票',amt:399,on:true}],
+ pays:[{n:'悠遊付',c:'#1a73c8',on:true,fee:1.2},{n:'iPASS MONEY',c:'#1f9d55',on:true,fee:1.0},{n:'icash pay',c:'#e0562a',on:true,fee:1.1}],
+ deck:[{n:'附近站牌',d:'公車站牌・YouBike 即時車位',ic:'marker',g:'#2f8fe0,#0b3f8f',on:true},{n:'旅運規劃',d:'公車＋捷運＋單車轉乘',ic:'route',g:'#f5a25d,#c2410c',on:true},{n:'購買套票',d:'時數型 QR 套票・TPASS 月票',ic:'ticket',g:'#25b8ad,#0b6f7a',on:true}],
+ traffic:[{n:'台鐵',ic:'train',on:true},{n:'高鐵',ic:'train-side',on:true},{n:'捷運',ic:'subway',on:true},{n:'YouBike',ic:'biking',on:true},{n:'國道客運',ic:'bus-alt',on:true},{n:'換乘方案',ic:'map',on:true}],
+ kb:[{k:'乘車碼|QR|開碼',r:'乘車碼無法顯示時，請先確認：① 已登入台中Go ② 網路連線正常 ③ 已綁定支付工具。若仍失敗，可在乘車碼頁按「重試」。',a:'乘車碼'},{k:'套票|票價|車資|月票|TPASS',r:'目前提供 24 小時（$150）、48 小時（$250）QR 套票，以及 Taiwan PASS 台中 48h（$399）。',a:'購買套票'},{k:'公車|到站|路線|站牌',r:'您可以在「交通動態」搜尋路線，或在首頁「附近站牌」查看即時到站，也能把常用站牌加入最愛。',a:'路線搜尋'},{k:'youbike|單車|腳踏車',r:'YouBike 即時車位可在「附近站牌」切換到 YouBike 圖層查看，每站顯示可借／可還數量。',a:''},{k:'遺失|失物|掉了',r:'遺失物品請提供搭乘路線、時間與物品特徵，我們將協助轉交客運業者查詢。',a:''},{k:'退款|付款|扣款|訂單',r:'付款結果確認中的訂單會暫停再次付款，避免重複扣款；可在「我的訂單」查看處理進度。',a:'我的訂單'},{k:'無障礙|輪椅|低地板',r:'在「換乘方案」中有「無障礙」分類，會優先推薦低地板公車與有電梯的捷運站。',a:'換乘方案'},{k:'真人|客服|1999|人工|電話',r:'好的，以下是真人客服管道：市民專線 1999（外縣市請撥 04-22289111），服務時間 24 小時。',a:'市長信箱'}],
+ quick:['乘車碼打不開','購買套票','公車到站時間','YouBike 車位','遺失物品','轉真人客服']
+};
+const PAGES_DEEP=['首頁','乘車碼','購買套票','路線搜尋','換乘方案','我的訂單','探索遊程','AI客服','市長信箱','設定選項'];
+
+function seed(){
+  sd=20261227;
+  const D={};
+  D.news=APP.news.map((n,i)=>({id:i+1,d:n[0],cat:n[1],t:n[2],status:i==6?'已下架':'已發布',push:i<2||i==7,top:i==7,views:ri(800,26000)}));
+  D.notices=APP.notices.map((n,i)=>({id:i+1,...n}));
+  D.routes=APP.routes.map((r,i)=>({id:i+1,no:r[0],a:r[1],op:r[0]=='73'?'統聯客運':pick(APP.ops),stops:ri(18,32),rt:R()<.85?'正常':R()<.6?'延遲':'無訊號',on:true,sn:APP.shuinan.includes(r[0])}));
+  D.spots=APP.spots.map((s,i)=>({id:i+1,n:s[0],c:s[1],ad:s[2],tel:s[3],v:s[4],on:true}));
+  D.shops=APP.shops.map((s,i)=>({id:i+1,n:s[0],c:s[1],tel:s[2],ad:s[3],on:true}));
+  D.events=APP.events.map((s,i)=>({id:i+1,n:s[0],s:s[1],e:s[2],v:s[3]}));
+  D.pkgs=APP.pkgs.map(p=>({...p,sold:0}));
+  D.pays=APP.pays.map(p=>({...p,ok:+(97+R()*2.6).toFixed(1)}));
+  D.deck=APP.deck.map(x=>({...x}));D.traffic=APP.traffic.map(x=>({...x}));
+  D.home={weather:true,marquee:'跨年交通管制：12/31 市府周邊公車改道，請提早出門',marqOn:true};
+  D.kb=APP.kb.map((k,i)=>({id:i+1,...k,hit:ri(40,900)}));D.quick=[...APP.quick];
+  // 訂單
+  const st=['付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','付款成功','確認中','付款失敗','付款失敗','已退款'];
+  D.orders=[];for(let i=0;i<60;i++){const d=dAgo(ri(0,6));d.setHours(ri(6,23),ri(0,59));const p=pick(D.pkgs);const s=i<2?'確認中':pick(st);
+    D.orders.push({id:'TG'+ymd(d).slice(2).replace(/-/g,'')+String(1000+i*37%9000).padStart(4,'0'),ts:+d,u:'M'+ri(10000,99999),pkg:p.id,amt:p.amt,pay:pick(D.pays).n,st:s,why:s=='付款失敗'?pick(['餘額不足','使用者取消','支付逾時']):''});
+    if(s=='付款成功')p.sold++}
+  D.orders.sort((a,b)=>b.ts-a.ts);
+  // 乘車碼紀錄
+  const rs=['網路逾時','未綁定支付工具','憑證過期','裝置時間不同步'];
+  D.qr=[];for(let i=0;i<50;i++){const d=new Date(NOW);d.setMinutes(d.getMinutes()-i*ri(3,17));const ok=R()<.93;const off=!ok&&R()<.3;
+    D.qr.push({ts:+d,u:'M'+ri(10000,99999),dev:pick(['iOS 18','iOS 17','Android 15','Android 14','Android 13']),net:off?'離線':pick(['4G','5G','Wi-Fi']),ok:ok||off,why:ok?'':off?'離線模式・使用快取碼':pick(rs),ms:ok?ri(280,1200):ri(3000,8000)})}
+  D.qrCfg={refresh:30,offlineH:4,free10:true,citizen:true};
+  // AI 對話
+  const qs=[['乘車碼打不開怎麼辦','乘車碼'],['24小時套票多少錢','套票'],['73路什麼時候到','公車'],['逢甲附近有YouBike嗎','youbike'],['我的雨傘掉在公車上','遺失'],['付款成功但沒拿到套票','退款'],['有輪椅可以搭的路線嗎','無障礙'],['我要找真人客服','真人'],['可以用悠遊卡嗎',''],['高鐵站怎麼去','公車']];
+  D.chats=[];for(let i=0;i<28;i++){const q=pick(qs);const d=new Date(NOW);d.setMinutes(d.getMinutes()-i*ri(20,70));const k=D.kb.find(x=>q[1]&&x.k.toLowerCase().includes(q[1].toLowerCase()));const human=q[1]=='真人'||(!k&&R()<.7);
+    D.chats.push({id:i+1,ts:+d,u:'M'+ri(10000,99999),q:q[0],intent:k?k.k.split('|')[0]:'未命中',human,st:human?(i<4?'待真人':'已結案'):'AI已解決',rate:human?0:ri(3,5)})}
+  // 會員
+  const nk=['小明','阿哲','Iris','台中通勤族','Wen','小安','阿凱','Jason','米米','老王','小葉','Mia','阿德','Yuki','柚子','小黑'];
+  D.members=nk.map((n,i)=>({id:'M'+(20000+i*4111%70000),nick:n,cit:R()<.7,pay:pick(['悠遊付','iPASS MONEY','icash pay','未綁定']),simple:R()<.18,font:pick(['預設','預設','較大','較小']),lang:R()<.9?'中文':'English',theme:R()<.25?'深色':'淺色',last:+dAgo(ri(0,20)),st:i==11?'停權':'正常'}));
+  // 推播
+  D.pushes=[{ts:+dAgo(1),t:'跨年交通管制提醒',b:'12/31 市府周邊公車改道，點我查看替代路線',tg:'全部用戶',link:'路線搜尋',sent:184320,open:21.4,st:'已送出'},{ts:+dAgo(6),t:'Taiwan PASS 上線',b:'48 小時暢玩台中，景點優惠一次擁有',tg:'全部用戶',link:'購買套票',sent:179880,open:12.8,st:'已送出'},{ts:+dAgo(-4),t:'73 路時刻調整',b:'1/4 起 73 路發車時刻調整，請留意新時刻表',tg:'常用站牌含 73 路',link:'路線搜尋',sent:0,open:0,st:'排程中'}];
+  // 資料源
+  D.srcs=[{n:'市區公車動態',p:'TDX 運輸資料流通服務',ic:'bus'},{n:'台鐵時刻／誤點',p:'TDX · 臺鐵',ic:'train'},{n:'高鐵時刻',p:'TDX · 台灣高鐵',ic:'train-side'},{n:'臺中捷運',p:'臺中捷運公司 API',ic:'subway'},{n:'YouBike 2.0 車位',p:'臺中市開放資料',ic:'biking'},{n:'天氣',p:'中央氣象署',ic:'cloud-sun'},{n:'支付閘道',p:'悠遊付／iPASS／icash',ic:'credit-card'},{n:'推播服務',p:'FCM／APNs',ic:'bell'}].map((s,i)=>({...s,lat:ri(80,420),ok:+(98+R()*1.9).toFixed(2),sync:+new Date(NOW-ri(5,60)*1000),st:i==3?'延遲':'正常',hist:Array.from({length:24},()=>ri(60,460))}));
+  D.cache={showTime:true,ttl:10,retry:15,banner:true};
+  D.sys={ios:'3.2.0',android:'3.2.0',minV:'3.0.0',force:false,notes:'・新增 AI 客服\n・換乘方案支援無障礙排序\n・設定頁改為圖示分組',freq:30,lang:'中文',maint:false,maintMsg:'系統維護中，部分即時資訊暫停更新'};
+  D.admins=[{id:1,acc:'admin',n:'系統管理員',role:'超級管理員',st:'啟用',last:+NOW},{id:2,acc:'editor01',n:'內容編輯 A',role:'內容編輯',st:'啟用',last:+dAgo(1)},{id:3,acc:'cs01',n:'客服專員 A',role:'客服人員',st:'啟用',last:+dAgo(0)},{id:4,acc:'fin01',n:'財務專員',role:'財務人員',st:'啟用',last:+dAgo(3)},{id:5,acc:'editor02',n:'內容編輯 B',role:'內容編輯',st:'停用',last:+dAgo(40)}];
+  D.perm={'超級管理員':[1,1,1,1,1,1,1],'內容編輯':[1,1,0,0,0,1,0],'客服人員':[0,0,0,1,1,0,0],'財務人員':[0,0,1,1,0,0,0]};
+  D.logs=[[0,'更新首頁跑馬燈內容'],[1,'新增路線異動：73 路 12/31 停駛'],[1,'發送推播「跨年交通管制提醒」'],[2,'處理退款 TG261222xxxx'],[3,'調整 AI 知識庫「套票」回覆'],[5,'上架 Taiwan PASS 台中 48h']].map(([d,a],i)=>({ts:+dAgo(d)-i*3600e3,who:pick(['系統管理員','內容編輯 A','客服專員 A']),a}));
+  return D;
+}
+const KEY='tcgo-admin-v1';
+let DB;try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!DB||!DB.news)DB=seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));save();
+function log(a){DB.logs.unshift({ts:Date.now(),who:'系統管理員',a});DB.logs=DB.logs.slice(0,80);save()}
+const pkgOf=id=>DB.pkgs.find(p=>p.id==id)||{n:id};
+const nst=n=>n.from>TODAY?'待生效':(n.to&&n.to<TODAY)?'已結束':'生效中';
+const nstC={'待生效':'blue','生效中':'orange','已結束':'gray'};
+const typeC={'停駛':'red','改點':'blue','改道':'orange','加班':'green'};
+const ostC={'付款成功':'green','確認中':'orange','付款失敗':'red','已退款':'gray'};
+const fdt=ts=>{const d=new Date(ts);return ymd(d)+' '+hm(d)};
+const fago=ts=>{const s=(Date.now()-ts)/1000;return s<60?Math.max(1,Math.round(s))+' 秒前':s<3600?Math.round(s/60)+' 分鐘前':s<86400?Math.round(s/3600)+' 小時前':Math.round(s/86400)+' 天前'};
+
+/* ============ 圖表 ============ */
+function lineChart(series,labels,h=230){
+  const W=640,P={l:44,r:12,t:14,b:28},max=Math.max(...series.flatMap(s=>s.v))*1.15,iw=W-P.l-P.r,ih=h-P.t-P.b;
+  const x=i=>P.l+iw*i/(labels.length-1),y=v=>P.t+ih-ih*v/max;let g='';
+  for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${yy}" y2="${yy}" stroke="#eef0f3"/><text x="${P.l-8}" y="${yy+4}" text-anchor="end" font-size="11" fill="#8a929c">${v>=1000?(v/1000).toFixed(0)+'k':Math.round(v)}</text>`}
+  labels.forEach((l,i)=>g+=`<text x="${x(i)}" y="${h-8}" text-anchor="middle" font-size="11" fill="#8a929c">${l}</text>`);
+  series.forEach(s=>{const pts=s.v.map((v,i)=>x(i)+','+y(v)).join(' ');
+    g+=`<polygon points="${P.l},${P.t+ih} ${pts} ${x(s.v.length-1)},${P.t+ih}" fill="${s.c}" opacity=".08"/><polyline points="${pts}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round"/>`+s.v.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#fff" stroke="${s.c}" stroke-width="2"><title>${s.n} ${labels[i]}：${num(v)}</title></circle>`).join('')});
+  return `<svg viewBox="0 0 ${W} ${h}" width="100%" role="img" aria-label="趨勢圖">${g}</svg><div class="legend">${series.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}</div>`}
+function donut(items,center){
+  const tot=items.reduce((a,b)=>a+b.v,0)||1,C=2*Math.PI*52;let off=0;
+  const arcs=items.map(it=>{const len=C*it.v/tot,s=`<circle r="52" cx="70" cy="70" fill="none" stroke="${it.c}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${it.l} ${Math.round(it.v/tot*100)}%</title></circle>`;off+=len;return s}).join('');
+  return `<div class="row" style="gap:18px;flex-wrap:wrap"><svg viewBox="0 0 140 140" width="140" height="140">${arcs}<text x="70" y="66" text-anchor="middle" font-size="12" fill="#8a929c">${center[0]}</text><text x="70" y="86" text-anchor="middle" font-size="17" font-weight="700" fill="#1d1d1f">${center[1]}</text></svg>
+  <div style="flex:1;min-width:140px">${items.map(it=>`<div class="row sb" style="margin:7px 0"><span class="stat"><i class="d" style="background:${it.c}"></i>${esc(it.l)}</span><b>${Math.round(it.v/tot*100)}%</b></div>`).join('')}</div></div>`}
+const hbars=(items,fmt=num)=>{const m=Math.max(...items.map(i=>i.v))||1;return `<div class="hbars">${items.map(i=>`<div class="hb"><span class="clip" style="max-width:110px">${esc(i.l)}</span><div class="bar"><i style="width:${i.v/m*100}%;background:${i.c||'var(--brand2)'}"></i></div><b style="text-align:right">${fmt(i.v)}</b></div>`).join('')}</div>`};
+function spark(a,c){const m=Math.max(...a),W=160,H=36;return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="36" preserveAspectRatio="none"><polyline points="${a.map((v,i)=>(i*W/(a.length-1)).toFixed(1)+','+(H-3-(H-6)*v/m).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/></svg>`}
+
+/* ============ 共用：表格、表單、對話框 ============ */
+function table(cols,rows,act){
+  if(!rows.length)return `<div class="tw"><div class="empty">${fi('inbox')} 沒有符合的資料</div></div>`;
+  return `<div class="tw"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}${act?'<th></th>':''}</tr></thead><tbody>${rows.map((r,i)=>`<tr>${cols.map(c=>`<td>${c[1](r,i)}</td>`).join('')}${act?`<td class="act">${act(r,i)}</td>`:''}</tr>`).join('')}</tbody></table></div>`}
+function fields(fs,o={}){return fs.map(f=>{
+  if(f.row)return `<div class="frow">${fields(f.row,o)}</div>`;
+  const v=o[f.k]??f.def??'',id='f_'+f.k;
+  if(f.type=='check')return `<label class="chk"><span class="sw"><input type="checkbox" data-k="${f.k}" ${v?'checked':''}><span></span></span>${f.t}</label>`;
+  let inp;
+  if(f.type=='select')inp=`<select class="inp" id="${id}" data-k="${f.k}">${f.opts.map(x=>`<option ${x==v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  else if(f.type=='textarea')inp=`<textarea class="inp" id="${id}" data-k="${f.k}" ${f.req?'required':''}>${esc(v)}</textarea>`;
+  else inp=`<input class="inp" id="${id}" data-k="${f.k}" type="${f.type||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.ph?`placeholder="${esc(f.ph)}"`:''}>`;
+  return `<label class="fld" for="${id}"><span>${f.t}${f.req?' <b style="color:var(--red)">*</b>':''}</span>${inp}${f.help?`<small class="muted">${f.help}</small>`:''}</label>`}).join('')}
+function readForm(root){const o={};let bad=null;root.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;o[k]=e.type=='checkbox'?e.checked:e.type=='number'?+e.value:e.value.trim();if(e.required&&!e.value.trim()&&!bad)bad=e});if(bad){bad.focus();bad.style.borderColor='var(--red)';return null}return o}
+let onOk=null;
+function modal(title,body,ok,{okText='儲存',wide=false,noFoot=false,danger=false}={}){
+  const m=$('#modal');m.className='modal'+(wide?' wide':'');onOk=ok;
+  m.innerHTML=`<div class="mh"><h3>${title}</h3><button class="x" data-act="close" aria-label="關閉">${fi('cross')}</button></div><div class="mb">${body}</div>${noFoot?'':`<div class="mf"><button class="btn" data-act="close">取消</button>${ok?`<button class="btn ${danger?'dan':'pri'}" data-act="ok">${okText}</button>`:''}</div>`}`;
+  $('#mask').classList.add('on');setTimeout(()=>{const f=m.querySelector('.mb input,.mb textarea,.mb select');f&&f.focus()},50)}
+const closeModal=()=>{$('#mask').classList.remove('on');onOk=null};
+function confirmBox(msg,fn,okText='確定'){modal('請確認',`<p style="margin:0">${msg}</p>`,()=>{fn();return true},{okText,danger:true})}
+
+/* 通用 CRUD 定義 */
+const SCHEMA={
+ news:{t:'最新消息',f:[{row:[{k:'d',t:'發布日期',type:'date',req:1,def:TODAY},{k:'cat',t:'分類',type:'select',opts:['公車消息','MaaS消息']}]},{k:'t',t:'標題內容',type:'textarea',req:1},{k:'status',t:'狀態',type:'select',opts:['已發布','草稿','已下架']},{k:'top',t:'置頂於首頁',type:'check'},{k:'push',t:'同步發送推播通知',type:'check'}],def:{views:0}},
+ notices:{t:'路線異動公告',f:[{row:[{k:'no',t:'路線',type:'select',get opts(){return DB.routes.map(r=>r.no)}},{k:'type',t:'異動類型',type:'select',opts:['停駛','改點','改道','加班']}]},{row:[{k:'from',t:'生效日',type:'date',req:1,def:TODAY},{k:'to',t:'結束日（可空白＝長期）',type:'date'}]},{k:'t',t:'公告說明',type:'textarea',req:1},{k:'last',t:'影響末班車班次數（停駛用）',type:'number',def:0,help:'App 時刻表會將這些班次標示為「停駛」並以刪除線顯示（TG-02）'}]},
+ routes:{t:'路線',f:[{row:[{k:'no',t:'路線編號',req:1},{k:'op',t:'營運業者',type:'select',opts:APP.ops}]},{k:'a',t:'起訖站',req:1,ph:'起點 - 終點'},{k:'on',t:'營運中',type:'check',def:true},{k:'sn',t:'水湳接駁路線',type:'check'}],def:{stops:20,rt:'正常'}},
+ spots:{t:'景點',f:[{k:'n',t:'景點名稱',req:1},{row:[{k:'c',t:'分類',type:'select',opts:['藝術空間','特色文化','公園綠地','自然生態','美食夜市']},{k:'tel',t:'電話'}]},{k:'ad',t:'地址',req:1},{k:'v',t:'瀏覽數',type:'number',def:0},{k:'on',t:'在 App 顯示',type:'check',def:true}]},
+ shops:{t:'合作商家',f:[{k:'n',t:'商家名稱',req:1},{row:[{k:'c',t:'分類',type:'select',opts:['美食饗宴','百貨零售','休閒育樂','住宿旅遊']},{k:'tel',t:'電話'}]},{k:'ad',t:'地址',req:1},{k:'on',t:'在 App 顯示',type:'check',def:true}]},
+ events:{t:'節慶活動',f:[{k:'n',t:'活動名稱',req:1},{row:[{k:'s',t:'開始日',type:'date',req:1},{k:'e',t:'結束日',type:'date',req:1}]},{k:'v',t:'瀏覽數',type:'number',def:0}]},
+ kb:{t:'知識庫條目',f:[{k:'k',t:'觸發關鍵字（以 | 分隔）',req:1,ph:'例如：乘車碼|QR|開碼'},{k:'r',t:'AI 回覆內容',type:'textarea',req:1},{k:'a',t:'附帶按鈕：前往頁面',type:'select',opts:['',...PAGES_DEEP]}],def:{hit:0}},
+ admins:{t:'管理員帳號',f:[{row:[{k:'acc',t:'登入帳號',req:1},{k:'n',t:'顯示名稱',req:1}]},{row:[{k:'role',t:'角色',type:'select',opts:['超級管理員','內容編輯','客服人員','財務人員']},{k:'st',t:'狀態',type:'select',opts:['啟用','停用']}]}],def:{last:0}},
+ pkgs:{t:'套票商品',f:[{k:'n',t:'商品名稱',req:1},{k:'d',t:'商品說明',type:'textarea',req:1},{k:'amt',t:'售價（元）',type:'number',req:1},{k:'on',t:'上架販售',type:'check'}]}
+};
+function editItem(col,id){
+  const sc=SCHEMA[col],list=DB[col],it=id!=null?list.find(x=>String(x.id)==String(id)):null;
+  modal((it?'編輯':'新增')+sc.t,fields(sc.f,it||{}),()=>{
+    const o=readForm($('#modal'));if(!o)return false;
+    if(it)Object.assign(it,o);else{const nid=Math.max(0,...list.map(x=>+x.id||0))+1;list.unshift({id:nid,...(sc.def||{}),...o})}
+    if(col=='news'&&o.push)toast('已排入推播佇列');
+    log((it?'編輯':'新增')+sc.t+'：'+(o.n||o.t||o.no||o.acc||o.k||'').slice(0,24));save();render();toast(it?'已更新':'已新增');return true})}
+function delItem(col,id){const sc=SCHEMA[col],it=DB[col].find(x=>String(x.id)==String(id));
+  confirmBox(`確定刪除這筆${sc.t}？<br><span class="muted">${esc((it.n||it.t||it.no||it.acc||it.k||'').slice(0,40))}</span>`,()=>{DB[col]=DB[col].filter(x=>x!==it);log('刪除'+sc.t);save();render();toast('已刪除')},'刪除')}
+const editBtns=(col,id)=>`<button class="btn sm" data-act="edit" data-col="${col}" data-id="${id}">${fi('edit')}編輯</button> <button class="btn sm dan" data-act="del" data-col="${col}" data-id="${id}" aria-label="刪除">${fi('trash')}</button>`;
+const sw=(act,on,extra='')=>`<label class="sw"><input type="checkbox" data-chg="${act}" ${extra} ${on?'checked':''}><span></span></label>`;
+
+/* ============ 頁面 ============ */
+const UI={tab:{},q:{}};
+const days7=[...Array(7)].map((_,i)=>dAgo(6-i)),dl=days7.map(d=>(d.getMonth()+1)+'/'+d.getDate());
+function kpi(ic,c,l,v,d,up=true){return `<div class="card kpi"><div class="ki" style="background:${c}1a;color:${c}">${fi(ic)}</div><div><div class="kl">${l}</div><div class="kv">${v}</div><div class="kd ${up?'up':'down'}">${up?'▲':'▼'} ${d} <span class="muted">較上週</span></div></div></div>`}
+
+const P={};
+P.dash={t:'營運總覽',g:'總覽',ic:'apps',r(){
+  sd=7;const au=days7.map((d,i)=>ri(17000,21000)+i*450+(d.getDay()%6==0?2500:0)),qo=days7.map((d,i)=>ri(9000,11500)+i*260);
+  const ok=DB.orders.filter(o=>o.st=='付款成功'),rev=ok.reduce((a,o)=>a+o.amt,0);
+  const qrOk=DB.qr.filter(q=>q.ok).length/DB.qr.length*100;
+  const pend=[[DB.chats.filter(c=>c.st=='待真人').length,'則 AI 客服待真人回覆','headset','ai','#6c63d9'],[DB.orders.filter(o=>o.st=='確認中').length,'筆訂單付款確認中','receipt','orders','#d97706'],[DB.notices.filter(n=>nst(n)=='待生效').length,'則路線異動即將生效','bus-alt','notices','#2f7fd8'],[DB.srcs.filter(s=>s.st!='正常').length,'個資料源連線異常','signal-alt-2','datasrc','#d0343c']];
+  const byPkg=DB.pkgs.map((p,i)=>({l:p.n,v:ok.filter(o=>o.pkg==p.id).reduce((a,o)=>a+o.amt,0),c:['#2f7fd8','#25b8ad','#f59e0b'][i]}));
+  const byPay=DB.pays.map(p=>({l:p.n,v:ok.filter(o=>o.pay==p.n).length,c:p.c}));
+  return `<div class="grid g4">${kpi('users-alt','#2f7fd8','今日活躍用戶',num(au[6]),'6.2%')}${kpi('qrcode','#12808a','今日乘車碼開啟',num(qo[6]),'3.8%')}${kpi('ticket','#d97706','近 7 日套票營收',money(rev),'12.5%')}${kpi('headset','#6c63d9','AI 客服自助解決率',Math.round(DB.chats.filter(c=>!c.human).length/DB.chats.length*100)+'%','1.4%',false)}</div>
+  <div class="grid g21" style="margin-top:16px">
+   <div class="card"><div class="ch"><h3>近 7 日使用趨勢</h3><span class="sp muted sm">模擬資料</span></div>${lineChart([{n:'活躍用戶',v:au,c:'#2f7fd8'},{n:'乘車碼開啟',v:qo,c:'#25b8ad'}],dl)}</div>
+   <div class="card"><div class="ch"><h3>待處理事項</h3></div><div class="list">${pend.map(p=>`<a class="li" href="#${p[3]}" style="text-decoration:none;color:inherit"><div class="lic" style="background:${p[4]}1a;color:${p[4]}">${fi(p[2])}</div><div class="lt"><b style="font-size:18px">${p[0]}</b> <span class="muted">${p[1]}</span></div>${fi('angle-small-right')}</a>`).join('')}</div></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+   <div class="card"><div class="ch"><h3>套票營收（近 7 日）</h3></div>${hbars(byPkg,money)}</div>
+   <div class="card"><div class="ch"><h3>支付方式占比</h3></div>${donut(byPay,['成功訂單',ok.length])}</div>
+   <div class="card"><div class="ch"><h3>即時資料源</h3><span class="sp"><a href="#datasrc" class="sm">查看全部</a></span></div>${DB.srcs.slice(0,6).map(s=>`<div class="row sb" style="margin:8px 0"><span class="stat">${fi(s.ic)} ${s.n}</span><span class="stat"><i class="d" style="background:${s.st=='正常'?'var(--green)':'var(--orange)'}"></i>${s.lat} ms</span></div>`).join('')}</div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><div class="ch"><h3>乘車碼成功率</h3><span class="sp">${badge(qrOk.toFixed(1)+'%',qrOk>95?'green':'orange')}</span></div><div class="bar" style="height:12px"><i style="width:${qrOk}%;background:var(--brand2)"></i></div><p class="muted sm" style="margin:10px 0 0">近 ${DB.qr.length} 次開碼，含離線快取碼。失敗原因請見「乘車碼管理」。</p></div>
+   <div class="card"><div class="ch"><h3>最近操作紀錄</h3><span class="sp"><a href="#admins" class="sm">更多</a></span></div><div class="list">${DB.logs.slice(0,4).map(l=>`<div class="li"><div class="lt">${esc(l.a)}<div class="muted sm">${esc(l.who)} · ${fago(l.ts)}</div></div></div>`).join('')}</div></div>
+  </div>`}};
+
+P.news={t:'最新消息',g:'內容管理',ic:'megaphone',r(){
+  const tab=UI.tab.news||'全部',q=(UI.q.news||'').toLowerCase();
+  const rows=DB.news.filter(n=>(tab=='全部'||n.cat==tab)&&n.t.toLowerCase().includes(q)).sort((a,b)=>(b.top-a.top)||b.d.localeCompare(a.d));
+  return `<div class="card"><div class="toolbar"><div class="tabs">${['全部','公車消息','MaaS消息'].map(t=>`<button class="tab ${t==tab?'on':''}" data-act="tab" data-k="news" data-v="${t}">${t}</button>`).join('')}</div>
+  <input class="inp" placeholder="搜尋標題" data-q="news" value="${esc(UI.q.news||'')}" style="width:220px"><span style="margin-left:auto"></span><button class="btn pri" data-act="add" data-col="news">${fi('plus')}新增消息</button></div>
+  ${table([['日期',r=>`<span class="nowrap">${r.d}</span>`],['分類',r=>badge(r.cat,r.cat=='MaaS消息'?'purple':'teal')],['標題',r=>`${r.top?badge('置頂','orange')+' ':''}<span>${esc(r.t)}</span>`],['狀態',r=>badge(r.status,r.status=='已發布'?'green':r.status=='草稿'?'blue':'gray')],['推播',r=>r.push?fi('bell')+'':'<span class="muted">—</span>'],['瀏覽',r=>num(r.views)]],rows,r=>editBtns('news',r.id))}
+  <p class="muted sm" style="margin:12px 0 0">對應 App「資訊總覽 › 最新消息」；置頂消息會顯示於首頁跑馬燈下方。</p></div>`}};
+
+P.notices={t:'路線異動公告',g:'內容管理',ic:'bus-alt',tg:'TG-02',r(){
+  const rows=[...DB.notices].sort((a,b)=>a.from.localeCompare(b.from));
+  return `<div class="note" style="margin-bottom:16px">${fi('info')}<div>異動公告會直接套用到 App 的<b>時刻表</b>：「改點」自動調整班次、「停駛」以刪除線標示末班車、「改道」在路線頁顯示提示，並在站牌到站資訊旁出現異動標籤（TG-02 時刻表＋異動公告）。</div></div>
+  <div class="grid g4" style="margin-bottom:16px">${['待生效','生效中','已結束'].map(s=>`<div class="card kpi"><div class="ki" style="background:#eef1f4">${fi(s=='待生效'?'time-forward':s=='生效中'?'time-check':'time-past')}</div><div><div class="kl">${s}</div><div class="kv">${DB.notices.filter(n=>nst(n)==s).length}</div></div></div>`).join('')}<div class="card kpi"><div class="ki" style="background:#fdecee;color:var(--red)">${fi('ban')}</div><div><div class="kl">受影響班次</div><div class="kv">${DB.notices.reduce((a,n)=>a+(+n.last||0),0)}</div></div></div></div>
+  <div class="card"><div class="ch"><h3>公告列表</h3><span class="sp"><button class="btn pri" data-act="add" data-col="notices">${fi('plus')}新增異動</button></span></div>
+  ${table([['路線',r=>`<b>${esc(r.no)}</b>`],['類型',r=>badge(r.type,typeC[r.type]||'gray')],['生效期間',r=>`<span class="nowrap">${r.from}${r.to?' ～ '+r.to:' 起'}</span>`],['說明',r=>`<div class="clip" title="${esc(r.t)}">${esc(r.t)}</div>`],['影響班次',r=>r.last?`末 ${r.last} 班`:'<span class="muted">—</span>'],['狀態',r=>badge(nst(r),nstC[nst(r)])]],rows,r=>`<button class="btn sm" data-act="syncnews" data-id="${r.id}">${fi('megaphone')}發布消息</button> `+editBtns('notices',r.id))}</div>`}};
+
+P.home={t:'首頁版面設定',g:'內容管理',ic:'layout-fluid',r(){
+  const lst=(k,ttl)=>`<div class="card"><div class="ch"><h3>${ttl}</h3><span class="sp muted sm">用 ↑↓ 調整順序</span></div>${DB[k].map((x,i)=>`<div class="sortrow"><i class="fi fi-rr-${x.ic} big"></i><div><b>${esc(x.n)}</b>${x.d?`<div class="muted sm">${esc(x.d)}</div>`:''}</div><div class="mv"><button class="btn sm" data-act="mv" data-k="${k}" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="上移">↑</button><button class="btn sm" data-act="mv" data-k="${k}" data-i="${i}" data-d="1" ${i<DB[k].length-1?'':'disabled'} aria-label="下移">↓</button>${sw('vis',x.on,`data-k="${k}" data-i="${i}"`)}</div></div>`).join('')}</div>`;
+  const h=DB.home;
+  return `<div class="grid g21"><div class="grid">
+   ${lst('deck','熱門服務卡片（首頁重疊卡片）')}
+   ${lst('traffic','交通動態入口')}
+   <div class="card"><div class="ch"><h3>首頁元件</h3></div>
+    <label class="chk">${sw('home.weather',h.weather)} 顯示天氣簡報（頂端）</label>
+    <label class="chk">${sw('home.marqOn',h.marqOn)} 顯示公告跑馬燈</label>
+    <label class="fld"><span>跑馬燈內容</span><input class="inp" id="marq" value="${esc(h.marquee)}"></label>
+    <button class="btn pri" data-act="savemarq">${fi('disk')}儲存</button></div>
+  </div>
+  <div class="card" style="align-self:start;position:sticky;top:84px"><div class="ch"><h3>即時預覽</h3></div>
+   <div class="phone"><div class="row sb" style="margin-bottom:8px"><b>Hi 市民</b>${h.weather?'<span class="sm">☀️ 22°C 西屯</span>':''}</div>
+    ${h.marqOn?`<div class="marq">📢 ${esc(h.marquee)}</div>`:''}
+    ${DB.deck.filter(x=>x.on).map(x=>`<div class="ph-card" style="background:linear-gradient(135deg,${x.g})"><b>${esc(x.n)}</b><div style="opacity:.85;font-size:11px">${esc(x.d)}</div></div>`).join('')}
+    <div class="ph-tiles">${DB.traffic.filter(x=>x.on).map(x=>`<div class="ph-tile"><i class="fi fi-rr-${x.ic}"></i>${esc(x.n)}</div>`).join('')}</div></div>
+   <p class="muted sm" style="text-align:center">變更儲存後，App 下次啟動時套用</p></div></div>`}};
+
+P.explore={t:'探索遊程',g:'內容管理',ic:'map-marker',r(){
+  const tab=UI.tab.explore||'spots';const T={spots:'景點',shops:'合作商家',events:'節慶活動'};
+  const cols={spots:[['景點',r=>`<b>${esc(r.n)}</b><div class="muted sm">${esc(r.ad)}</div>`],['分類',r=>badge(r.c,'teal')],['電話',r=>esc(r.tel)],['瀏覽',r=>num(r.v)],['顯示',r=>sw('on',r.on,`data-col="spots" data-id="${r.id}"`)]],
+   shops:[['商家',r=>`<b>${esc(r.n)}</b><div class="muted sm">${esc(r.ad)}</div>`],['分類',r=>badge(r.c,'purple')],['電話',r=>esc(r.tel)],['顯示',r=>sw('on',r.on,`data-col="shops" data-id="${r.id}"`)]],
+   events:[['活動',r=>`<b>${esc(r.n)}</b>`],['期間',r=>`<span class="nowrap">${r.s} ～ ${r.e}</span>`],['狀態',r=>r.e<TODAY?badge('已結束','gray'):r.s>TODAY?badge('即將開始','blue'):badge('進行中','green')],['瀏覽',r=>num(r.v)]]};
+  return `<div class="card"><div class="toolbar"><div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="tab ${k==tab?'on':''}" data-act="tab" data-k="explore" data-v="${k}">${v}（${DB[k].length}）</button>`).join('')}</div><span style="margin-left:auto"></span><button class="btn pri" data-act="add" data-col="${tab}">${fi('plus')}新增${T[tab]}</button></div>
+  ${table(cols[tab],DB[tab],r=>editBtns(tab,r.id))}</div>`}};
+
+P.routes={t:'路線與站牌',g:'交通資料',ic:'road',r(){
+  const q=(UI.q.routes||'').toLowerCase(),op=UI.tab.routesOp||'全部業者';
+  const act=no=>DB.notices.filter(n=>n.no==no&&nst(n)=='生效中');
+  const rows=DB.routes.filter(r=>(r.no+r.a).toLowerCase().includes(q)&&(op=='全部業者'||r.op==op));
+  return `<div class="grid g4" style="margin-bottom:16px">${kpi('route','#2f7fd8','營運路線',DB.routes.filter(r=>r.on).length,'0')}${kpi('marker','#12808a','站牌總數',num(DB.routes.reduce((a,r)=>a+r.stops,0)),'0.4%')}${kpi('signal-alt','#2e9d4f','即時資料正常率',Math.round(DB.routes.filter(r=>r.rt=='正常').length/DB.routes.length*100)+'%','1.1%')}${kpi('shuffle','#d97706','異動中路線',new Set(DB.notices.filter(n=>nst(n)=='生效中').map(n=>n.no)).size,'1',false)}</div>
+  <div class="card"><div class="toolbar"><input class="inp" placeholder="搜尋路線編號或站名" data-q="routes" value="${esc(UI.q.routes||'')}" style="width:240px">
+  <select class="inp" data-sel="routesOp">${['全部業者',...APP.ops].map(o=>`<option ${o==op?'selected':''}>${o}</option>`).join('')}</select><span style="margin-left:auto"></span><button class="btn" data-act="sync">${fi('refresh')}同步 TDX 路線資料</button><button class="btn pri" data-act="add" data-col="routes">${fi('plus')}新增路線</button></div>
+  ${table([['路線',r=>`<b>${esc(r.no)}</b>${r.sn?' '+badge('水湳接駁','teal'):''}`],['起訖',r=>`<span class="muted">${esc(r.a)}</span>`],['業者',r=>esc(r.op)],['站數',r=>r.stops],['即時資料',r=>badge(r.rt,r.rt=='正常'?'green':r.rt=='延遲'?'orange':'red')],['狀態',r=>!r.on?badge('停駛','gray'):act(r.no).length?badge(act(r.no)[0].type+'中','orange'):badge('營運中','green')]],rows,r=>`<button class="btn sm" data-act="stops" data-id="${r.id}">${fi('list')}站序</button> `+editBtns('routes',r.id))}</div>`}};
+
+P.datasrc={t:'資料源與斷線監控',g:'交通資料',ic:'signal-alt-2',tg:'TG-08',r(){
+  const c=DB.cache;
+  return `<div class="note" style="margin-bottom:16px">${fi('wifi-slash')}<div>當資料源中斷或使用者離線時，App 會顯示<b>最後更新時間</b>並改用快取資料，乘車碼可使用離線快取碼（TG-08 斷線處理）。</div></div>
+  <div class="grid g4 srcs">${DB.srcs.map((s,i)=>`<div class="card src"><div class="row sb"><span class="stat b">${fi(s.ic)} ${s.n}</span>${badge(s.st,s.st=='正常'?'green':'orange')}</div><div class="muted sm" style="margin:2px 0 8px">${s.p}</div>${spark(s.hist,s.st=='正常'?'#25b8ad':'#d97706')}<div class="row sb sm" style="margin-top:6px"><span>延遲 <b>${s.lat}</b> ms</span><span>成功率 <b>${s.ok}%</b></span></div><div class="row sb sm muted" style="margin-top:4px"><span>同步：${fago(s.sync)}</span><button class="btn ghost sm" data-act="resync" data-i="${i}">${fi('refresh')}重新同步</button></div></div>`).join('')}</div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><div class="ch"><h3>離線與快取設定</h3></div>
+    <label class="chk">${sw('cache.showTime',c.showTime)} 資料過期時，於畫面顯示「最後更新時間」</label>
+    <label class="chk">${sw('cache.banner',c.banner)} 離線時顯示頂部「目前離線」提示列</label>
+    <div class="frow"><label class="fld"><span>快取有效時間（分鐘）</span><input class="inp" type="number" id="c_ttl" value="${c.ttl}"></label><label class="fld"><span>自動重試間隔（秒）</span><input class="inp" type="number" id="c_retry" value="${c.retry}"></label></div>
+    <button class="btn pri" data-act="savecache">${fi('disk')}儲存設定</button></div>
+   <div class="card"><div class="ch"><h3>近期異常事件</h3></div>${table([['時間',r=>r[0]],['來源',r=>r[1]],['事件',r=>r[2]],['處理',r=>badge(r[3],r[3]=='已恢復'?'green':'orange')]],[[hm(new Date(NOW-9e5)),'臺中捷運','回應逾時（>3s）','監控中'],[hm(new Date(NOW-5e6)),'市區公車動態','部分路線 GPS 無訊號','已恢復'],[ymd(dAgo(1)).slice(5)+' 22:14','支付閘道','icash pay 回應錯誤 502','已恢復'],[ymd(dAgo(2)).slice(5)+' 07:51','YouBike 2.0','資料延遲 6 分鐘','已恢復']])}</div>
+  </div>`}};
+
+P.qr={t:'乘車碼管理',g:'票務金流',ic:'qrcode',tg:'TG-03',r(){
+  const ok=DB.qr.filter(q=>q.ok),fail=DB.qr.filter(q=>!q.ok),off=DB.qr.filter(q=>q.net=='離線');
+  const reasons={};DB.qr.filter(q=>q.why).forEach(q=>reasons[q.why]=(reasons[q.why]||0)+1);
+  const c=DB.qrCfg;
+  return `<div class="grid g4">${kpi('qrcode','#12808a','近期開碼次數',DB.qr.length,'4.1%')}${kpi('check-circle','#2e9d4f','開碼成功率',(ok.length/DB.qr.length*100).toFixed(1)+'%','0.6%')}${kpi('stopwatch','#2f7fd8','平均顯示時間',(ok.reduce((a,q)=>a+q.ms,0)/ok.length/1000).toFixed(2)+' 秒','0.08 秒')}${kpi('wifi-slash','#d97706','離線快取碼使用',off.length,'2',false)}</div>
+  <div class="grid g12" style="margin-top:16px">
+   <div class="grid" style="align-content:start">
+    <div class="card"><div class="ch"><h3>失敗／例外原因</h3></div>${Object.keys(reasons).length?hbars(Object.entries(reasons).map(([l,v])=>({l,v,c:l.startsWith('離線')?'#d97706':'#d0343c'}))):'<div class="muted">無</div>'}</div>
+    <div class="card"><div class="ch"><h3>乘車碼參數</h3></div>
+     <label class="fld"><span>QR 碼自動刷新間隔</span><select class="inp" id="q_ref">${[15,30,60].map(v=>`<option value="${v}" ${v==c.refresh?'selected':''}>${v} 秒</option>`).join('')}</select></label>
+     <label class="fld"><span>離線快取碼有效時數</span><input class="inp" type="number" id="q_off" value="${c.offlineH}"></label>
+     <label class="chk">${sw('qrCfg.free10',c.free10)} 市民 10 公里免費優惠</label>
+     <label class="chk">${sw('qrCfg.citizen',c.citizen)} 市民身分驗證後才可開碼</label>
+     <button class="btn pri" data-act="saveqr">${fi('disk')}儲存</button></div>
+   </div>
+   <div class="card"><div class="ch"><h3>開碼紀錄</h3><span class="sp"><select class="inp" data-sel="qrF">${['全部','成功','失敗','離線'].map(o=>`<option ${o==(UI.tab.qrF||'全部')?'selected':''}>${o}</option>`).join('')}</select></span></div>
+   ${table([['時間',r=>`<span class="nowrap">${hm(new Date(r.ts))}</span>`],['會員',r=>r.u],['裝置',r=>r.dev],['網路',r=>r.net],['結果',r=>r.net=='離線'?badge('快取碼','orange'):r.ok?badge('成功','green'):badge('失敗','red')],['耗時',r=>(r.ms/1000).toFixed(1)+'s'],['原因',r=>`<span class="muted sm">${esc(r.why)||'—'}</span>`]],DB.qr.filter(q=>{const f=UI.tab.qrF||'全部';return f=='全部'||(f=='成功'&&q.ok&&q.net!='離線')||(f=='失敗'&&!q.ok)||(f=='離線'&&q.net=='離線')}).slice(0,25))}</div>
+  </div>`}};
+
+P.pkgs={t:'套票商品與支付',g:'票務金流',ic:'ticket',tg:'TG-07',r(){
+  return `<div class="grid g3">${DB.pkgs.map((p,i)=>`<div class="card" style="border-top:4px solid ${['#2f7fd8','#d97706','#12808a'][i]}"><div class="row sb"><b style="font-size:16px">${esc(p.n)}</b>${badge(p.on?'販售中':'已下架',p.on?'green':'gray')}</div><p class="muted" style="min-height:42px">${esc(p.d)}</p><div class="row sb"><span style="font-size:26px;font-weight:700">${money(p.amt)}</span><span class="muted">近 7 日售出 <b style="color:var(--text)">${p.sold}</b></span></div><div class="row" style="margin-top:12px"><button class="btn sm" data-act="edit" data-col="pkgs" data-id="${p.id}">${fi('edit')}編輯</button>${sw('on',p.on,`data-col="pkgs" data-id="${p.id}"`)}<span class="sm muted">上架</span></div></div>`).join('')}</div>
+  <div class="card" style="margin-top:16px"><div class="ch"><h3>外部支付管道</h3><span class="sp muted sm">App 付款時跳轉至外部支付 App 完成（TG-07）</span></div>
+  ${table([['支付管道',r=>`<span class="stat b"><i class="d" style="background:${r.c};width:12px;height:12px"></i>${esc(r.n)}</span>`],['交易成功率',r=>`<div class="row" style="min-width:180px"><div class="bar" style="flex:1"><i style="width:${r.ok}%;background:${r.c}"></i></div><b>${r.ok}%</b></div>`],['手續費',r=>r.fee+'%'],['近 7 日成功筆數',r=>DB.orders.filter(o=>o.pay==r.n&&o.st=='付款成功').length],['啟用',r=>sw('pay',r.on,`data-n="${esc(r.n)}"`)]],DB.pays)}
+  <div class="note" style="margin-top:14px">${fi('shield-check')}<div>付款結果「確認中」的訂單，App 會暫停再次付款以避免重複扣款；後台可於「訂單與付款」手動重新查詢結果。</div></div></div>`}};
+
+P.orders={t:'訂單與付款',g:'票務金流',ic:'receipt',r(){
+  const f=UI.tab.orders||'全部',q=(UI.q.orders||'').toLowerCase();
+  const rows=DB.orders.filter(o=>(f=='全部'||o.st==f)&&(o.id+o.u).toLowerCase().includes(q));
+  const cnt=s=>DB.orders.filter(o=>o.st==s).length;
+  return `<div class="card"><div class="toolbar"><div class="tabs">${['全部','付款成功','確認中','付款失敗','已退款'].map(t=>`<button class="tab ${t==f?'on':''}" data-act="tab" data-k="orders" data-v="${t}">${t}${t!='全部'?`（${cnt(t)}）`:''}</button>`).join('')}</div>
+  <input class="inp" placeholder="訂單編號／會員" data-q="orders" value="${esc(UI.q.orders||'')}" style="width:200px"><span style="margin-left:auto"></span><button class="btn" data-act="csv">${fi('download')}匯出 CSV</button></div>
+  ${table([['訂單編號',r=>`<b class="nowrap">${r.id}</b>`],['時間',r=>`<span class="nowrap">${fdt(r.ts)}</span>`],['會員',r=>r.u],['商品',r=>esc(pkgOf(r.pkg).n)],['金額',r=>money(r.amt)],['支付',r=>esc(r.pay)],['狀態',r=>badge(r.st,ostC[r.st])+(r.why?`<div class="muted sm">${esc(r.why)}</div>`:'')]],rows.slice(0,40),r=>`<button class="btn sm" data-act="order" data-id="${r.id}">詳情</button>`+(r.st=='確認中'?` <button class="btn sm" data-act="recheck" data-id="${r.id}">${fi('refresh')}查詢</button>`:'')+(r.st=='付款成功'?` <button class="btn sm dan" data-act="refund" data-id="${r.id}">退款</button>`:''))}
+  <p class="muted sm" style="margin:12px 0 0">共 ${rows.length} 筆${rows.length>40?'，顯示前 40 筆':''}</p></div>`}};
+
+P.ai={t:'AI 客服',g:'服務',ic:'headset',r(){
+  const tab=UI.tab.ai||'chats';
+  const T={chats:'對話紀錄',kb:'知識庫',quick:'快捷問題',test:'回覆測試'};
+  let body='';
+  if(tab=='chats'){const f=UI.tab.aiF||'全部';body=`<div class="toolbar"><select class="inp" data-sel="aiF">${['全部','待真人','AI已解決','已結案'].map(o=>`<option ${o==f?'selected':''}>${o}</option>`).join('')}</select></div>`+table([['時間',r=>`<span class="nowrap">${fdt(r.ts).slice(5)}</span>`],['會員',r=>r.u],['使用者提問',r=>`<div class="clip">${esc(r.q)}</div>`],['命中意圖',r=>r.intent=='未命中'?badge('未命中','red'):badge(r.intent,'teal')],['狀態',r=>badge(r.st,r.st=='待真人'?'orange':r.st=='AI已解決'?'green':'gray')],['滿意度',r=>r.rate?'★'.repeat(r.rate)+'<span class="muted">'+'★'.repeat(5-r.rate)+'</span>':'<span class="muted">—</span>']],DB.chats.filter(c=>f=='全部'||c.st==f),r=>`<button class="btn sm" data-act="chat" data-id="${r.id}">查看</button>`+(r.st=='待真人'?` <button class="btn sm pri" data-act="reply" data-id="${r.id}">回覆</button>`:''))}
+  if(tab=='kb')body=`<div class="toolbar"><span class="muted sm">AI 依關鍵字比對使用者問題，回覆內容並附上前往 App 頁面的按鈕</span><span style="margin-left:auto"></span><button class="btn pri" data-act="add" data-col="kb">${fi('plus')}新增條目</button></div>`+table([['關鍵字',r=>r.k.split('|').map(k=>badge(k,'gray')).join(' ')],['回覆內容',r=>`<div class="clip" style="max-width:420px" title="${esc(r.r)}">${esc(r.r)}</div>`],['按鈕',r=>r.a?badge('→ '+r.a,'blue'):'<span class="muted">—</span>'],['命中次數',r=>num(r.hit)]],DB.kb,r=>editBtns('kb',r.id));
+  if(tab=='quick')body=`<p class="muted" style="margin-top:0">顯示於 App AI 客服對話框上方的快捷問題（建議 4–6 個）。</p>${DB.quick.map((q,i)=>`<div class="sortrow"><i class="fi fi-rr-comment big"></i><input class="inp" style="flex:1" value="${esc(q)}" data-quick="${i}"><div class="mv"><button class="btn sm" data-act="qmv" data-i="${i}" data-d="-1" ${i?'':'disabled'}>↑</button><button class="btn sm" data-act="qmv" data-i="${i}" data-d="1" ${i<DB.quick.length-1?'':'disabled'}>↓</button><button class="btn sm dan" data-act="qdel" data-i="${i}">${fi('trash')}</button></div></div>`).join('')}<div class="row"><button class="btn" data-act="qadd">${fi('plus')}新增</button><button class="btn pri" data-act="qsave">${fi('disk')}儲存</button></div>`;
+  if(tab=='test')body=`<div class="grid g2"><div><label class="fld"><span>模擬使用者提問</span><input class="inp" id="aitest" placeholder="例如：乘車碼打不開" value="${esc(UI.aiQ||'')}"></label><button class="btn pri" data-act="aitest">${fi('paper-plane')}測試</button><p class="muted sm">會依目前知識庫比對，不會影響正式對話。</p></div><div class="card" style="background:#fafbfc;box-shadow:none;border:1px solid var(--line)"><div class="chat" id="aiout"><div class="bub a">您好，我是台中Go AI 客服小幫手，請問需要什麼協助？</div></div></div></div>`;
+  return `<div class="grid g4" style="margin-bottom:16px">${kpi('comments','#6c63d9','今日對話數',DB.chats.length*12,'8.0%')}${kpi('robot','#12808a','AI 自助解決率',Math.round(DB.chats.filter(c=>!c.human).length/DB.chats.length*100)+'%','1.4%',false)}${kpi('user-headset','#d97706','待真人回覆',DB.chats.filter(c=>c.st=='待真人').length,'2',false)}${kpi('star','#f59e0b','平均滿意度',(DB.chats.filter(c=>c.rate).reduce((a,c)=>a+c.rate,0)/DB.chats.filter(c=>c.rate).length).toFixed(1)+' / 5','0.2')}</div>
+  <div class="card"><div class="toolbar"><div class="tabs">${Object.entries(T).map(([k,v])=>`<button class="tab ${k==tab?'on':''}" data-act="tab" data-k="ai" data-v="${k}">${v}</button>`).join('')}</div></div>${body}</div>`}};
+
+P.push={t:'推播通知',g:'服務',ic:'bell',r(){
+  const d=UI.draft||(UI.draft={t:'',b:'',tg:'全部用戶',link:'首頁',when:''});
+  return `<div class="grid g21"><div class="card"><div class="ch"><h3>建立推播</h3></div>
+   ${fields([{k:'t',t:'標題',req:1,ph:'例如：73 路時刻調整'},{k:'b',t:'內容',type:'textarea',req:1,ph:'最多 80 字'},{row:[{k:'tg',t:'發送對象',type:'select',opts:['全部用戶','市民身分用戶','常用站牌含 73 路','常用站牌含 300 路','簡易版用戶','English 介面用戶']},{k:'link',t:'點擊後開啟',type:'select',opts:PAGES_DEEP}]},{k:'when',t:'排程時間（空白＝立即發送）',type:'datetime-local'}],d)}
+   <div class="row"><span class="muted sm" id="reach">預估觸及 ${num(reach(d.tg))} 人</span><span style="margin-left:auto"></span><button class="btn pri" data-act="sendpush">${fi('paper-plane')}送出</button></div></div>
+   <div class="card" style="align-self:start"><div class="ch"><h3>手機預覽</h3></div><div class="phone" style="min-height:260px;background:linear-gradient(160deg,#3a6073,#16222a)"><div style="color:#fff;text-align:center;font-size:34px;font-weight:300;margin:10px 0 18px">${hm(NOW)}</div><div class="push" id="pv"><div class="row sb sm muted"><span><img src="assets/logo.webp" width="14" style="vertical-align:-2px;border-radius:3px"> 台中Go</span><span>現在</span></div><b id="pvt">${esc(d.t)||'推播標題'}</b><div id="pvb">${esc(d.b)||'推播內容會顯示在這裡'}</div></div></div></div></div>
+  <div class="card" style="margin-top:16px"><div class="ch"><h3>發送紀錄</h3></div>${table([['時間',r=>`<span class="nowrap">${fdt(r.ts)}</span>`],['標題',r=>`<b>${esc(r.t)}</b><div class="muted sm clip">${esc(r.b)}</div>`],['對象',r=>esc(r.tg)],['開啟頁面',r=>badge(r.link,'blue')],['送達',r=>r.sent?num(r.sent):'—'],['開啟率',r=>r.open?r.open+'%':'—'],['狀態',r=>badge(r.st,r.st=='已送出'?'green':'blue')]],DB.pushes)}</div>`}};
+const reach=tg=>({'全部用戶':184320,'市民身分用戶':129700,'常用站牌含 73 路':8420,'常用站牌含 300 路':15230,'簡易版用戶':21980,'English 介面用戶':6310})[tg]||0;
+
+P.members={t:'會員管理',g:'服務',ic:'users-alt',r(){
+  const q=(UI.q.members||'').toLowerCase(),M=DB.members,n=M.length;
+  const pct=f=>Math.round(M.filter(f).length/n*100);
+  return `<div class="grid g4" style="margin-bottom:16px">${kpi('users-alt','#2f7fd8','註冊會員','184,320','2.3%')}${kpi('id-badge','#12808a','市民身分驗證',pct(m=>m.cit)+'%','1.0%')}${kpi('text','#d97706','使用簡易版',pct(m=>m.simple)+'%','0.8%')}${kpi('credit-card','#6c63d9','已綁定支付',pct(m=>m.pay!='未綁定')+'%','3.2%')}</div>
+  <div class="grid g21"><div class="card"><div class="toolbar"><input class="inp" placeholder="搜尋會員 ID／暱稱" data-q="members" value="${esc(UI.q.members||'')}" style="width:220px"><span class="muted sm">個資已遮罩，僅顯示示意資料</span></div>
+  ${table([['會員',r=>`<b>${esc(r.nick)}</b><div class="muted sm">${r.id}</div>`],['市民',r=>r.cit?badge('已驗證','teal'):'<span class="muted">—</span>'],['支付',r=>esc(r.pay)],['偏好',r=>`<span class="sm">${r.simple?badge('簡易版','orange')+' ':''}字體${r.font}・${r.lang}・${r.theme}</span>`],['最近登入',r=>fago(r.last)],['狀態',r=>badge(r.st,r.st=='正常'?'green':'red')]],M.filter(m=>(m.id+m.nick).toLowerCase().includes(q)),r=>`<button class="btn sm ${r.st=='正常'?'dan':''}" data-act="ban" data-id="${r.id}">${r.st=='正常'?'停權':'恢復'}</button>`)}</div>
+  <div class="grid" style="align-content:start"><div class="card"><div class="ch"><h3>字體大小設定</h3></div>${donut(['較小','預設','較大'].map((l,i)=>({l,v:M.filter(m=>m.font==l).length,c:['#9db5c9','#25b8ad','#d97706'][i]})),['會員',n])}</div>
+  <div class="card"><div class="ch"><h3>主題與語言</h3></div>${hbars([{l:'淺色主題',v:pct(m=>m.theme=='淺色'),c:'#f59e0b'},{l:'深色主題',v:pct(m=>m.theme=='深色'),c:'#334155'},{l:'中文介面',v:pct(m=>m.lang=='中文'),c:'#2f7fd8'},{l:'English',v:pct(m=>m.lang!='中文'),c:'#6c63d9'}],v=>v+'%')}</div></div></div>`}};
+
+P.system={t:'App 版本與設定',g:'系統',ic:'settings',r(){
+  const s=DB.sys;
+  return `<div class="grid g2"><div class="card"><div class="ch"><h3>版本管理</h3></div>
+   <div class="frow"><label class="fld"><span>iOS 最新版本</span><input class="inp" id="s_ios" value="${esc(s.ios)}"></label><label class="fld"><span>Android 最新版本</span><input class="inp" id="s_and" value="${esc(s.android)}"></label></div>
+   <label class="fld"><span>最低支援版本</span><input class="inp" id="s_min" value="${esc(s.minV)}"></label>
+   <label class="chk">${sw('sys.force',s.force)} 低於最低版本時強制更新</label>
+   <label class="fld"><span>版本更新說明（顯示於 App「版本資訊」）</span><textarea class="inp" id="s_notes">${esc(s.notes)}</textarea></label>
+   <button class="btn pri" data-act="savesys">${fi('disk')}儲存</button></div>
+  <div class="grid" style="align-content:start"><div class="card"><div class="ch"><h3>App 預設值</h3></div>
+   <div class="frow"><label class="fld"><span>即時資訊更新頻率</span><select class="inp" id="s_freq">${[15,30,60].map(v=>`<option value="${v}" ${v==s.freq?'selected':''}>${v} 秒</option>`).join('')}</select></label><label class="fld"><span>預設語言</span><select class="inp" id="s_lang">${['中文','English'].map(v=>`<option ${v==s.lang?'selected':''}>${v}</option>`).join('')}</select></label></div>
+   <button class="btn pri" data-act="savesys">${fi('disk')}儲存</button></div>
+   <div class="card"><div class="ch"><h3>維護公告</h3>${s.maint?`<span class="sp">${badge('維護模式開啟中','red')}</span>`:''}</div>
+   <label class="chk">${sw('sys.maint',s.maint)} 開啟維護模式（App 顯示維護提示）</label>
+   <label class="fld"><span>提示文字</span><input class="inp" id="s_mm" value="${esc(s.maintMsg)}"></label>
+   <button class="btn pri" data-act="savesys">${fi('disk')}儲存</button></div>
+   <div class="card"><div class="ch"><h3>模擬資料</h3></div><p class="muted sm" style="margin-top:0">所有變更都儲存在這台電腦的瀏覽器中。</p><button class="btn dan" data-act="reset">${fi('rotate-left')}重設為初始模擬資料</button></div></div></div>`}};
+
+P.admins={t:'管理員與操作紀錄',g:'系統',ic:'shield-check',r(){
+  const mods=['內容管理','路線異動','票務金流','訂單退款','AI 客服','推播通知','系統設定'];
+  return `<div class="grid g21"><div class="grid" style="align-content:start"><div class="card"><div class="ch"><h3>管理員帳號</h3><span class="sp"><button class="btn pri" data-act="add" data-col="admins">${fi('plus')}新增帳號</button></span></div>
+  ${table([['帳號',r=>`<b>${esc(r.n)}</b><div class="muted sm">${esc(r.acc)}</div>`],['角色',r=>badge(r.role,{超級管理員:'purple',內容編輯:'blue',客服人員:'teal',財務人員:'orange'}[r.role])],['狀態',r=>badge(r.st,r.st=='啟用'?'green':'gray')],['最近登入',r=>r.last?fago(r.last):'—']],DB.admins,r=>editBtns('admins',r.id))}</div>
+  <div class="card"><div class="ch"><h3>角色權限</h3><span class="sp muted sm">點選切換</span></div><div class="tw"><table class="perm"><thead><tr><th>角色</th>${mods.map(m=>`<th>${m}</th>`).join('')}</tr></thead><tbody>${Object.entries(DB.perm).map(([r,a])=>`<tr><td><b>${r}</b></td>${a.map((v,i)=>`<td><input type="checkbox" data-chg="perm" data-r="${r}" data-i="${i}" ${v?'checked':''} ${r=='超級管理員'?'disabled':''} aria-label="${r} ${mods[i]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></div></div>
+  <div class="card" style="align-self:start"><div class="ch"><h3>操作紀錄</h3></div><div class="list">${DB.logs.slice(0,18).map(l=>`<div class="li"><div class="lic" style="background:#eef1f4">${fi('time-past')}</div><div class="lt">${esc(l.a)}<div class="muted sm">${esc(l.who)} · ${fdt(l.ts)}</div></div></div>`).join('')}</div></div></div>`}};
+
+/* ============ 導覽與渲染 ============ */
+const ORDER=['dash','news','notices','home','explore','routes','datasrc','qr','pkgs','orders','ai','push','members','system','admins'];
+function badgeCount(k){return k=='ai'?DB.chats.filter(c=>c.st=='待真人').length:k=='orders'?DB.orders.filter(o=>o.st=='確認中').length:0}
+const NAVKEY='tcgo-admin-nav';let NAVC;try{NAVC=new Set(JSON.parse(localStorage.getItem(NAVKEY))||[])}catch(e){NAVC=new Set()}
+const saveNav=()=>localStorage.setItem(NAVKEY,JSON.stringify([...NAVC]));
+function nav(){const groups=[];ORDER.forEach(k=>{const g=P[k].g;let G=groups.find(x=>x.g==g);if(!G)groups.push(G={g,ks:[]});G.ks.push(k)});
+  let h=`<div class="navtools"><button data-act="navall" data-v="1">全部展開</button><button data-act="navall" data-v="0">全部收合</button></div>`;
+  groups.forEach((G,gi)=>{const open=!NAVC.has(G.g),hasOn=G.ks.includes(cur()),gc=G.ks.reduce((a,k)=>a+badgeCount(k),0);
+    h+=`<button class="ng ${hasOn?'has-on':''}" data-act="navg" data-g="${G.g}" aria-expanded="${open}" aria-controls="ng${gi}"><span>${G.g}</span><i class="gdot"></i>${gc?`<span class="gcnt">${gc}</span>`:''}<span class="chev">▼</span></button><div class="gw ${open?'':'closed'}" id="ng${gi}"><div>`+
+    G.ks.map(k=>{const p=P[k],c=badgeCount(k);return `<a class="ni ${cur()==k?'on':''}" href="#${k}" ${open?'':'tabindex="-1"'}>${fi(p.ic)}<span>${p.t}</span>${c?`<span class="cnt">${c}</span>`:''}</a>`}).join('')+`</div></div>`});
+  $('#nav').innerHTML=h}
+const cur=()=>{const k=location.hash.slice(1);return P[k]?k:'dash'};
+function render(keepScroll){const k=cur(),p=P[k];$('#ptitle').innerHTML=p.t+(p.tg?` <span class="badge b-teal" style="vertical-align:3px">${p.tg}</span>`:'');$('#crumb').textContent='台中Go 後台 / '+p.g;
+  const y=scrollY;$('#view').innerHTML=p.r();nav();bell();if(keepScroll!==false)scrollTo(0,y);document.title=p.t+'｜台中Go 管理後台（模擬）'}
+function bell(){const it=[...DB.chats.filter(c=>c.st=='待真人').slice(0,3).map(c=>[`AI 客服待回覆：「${c.q}」`,'ai','headset']),...DB.orders.filter(o=>o.st=='確認中').map(o=>[`訂單 ${o.id} 付款確認中`,'orders','receipt']),...DB.srcs.filter(s=>s.st!='正常').map(s=>[`${s.n} 回應延遲`,'datasrc','signal-alt-2'])];
+  $('#bell .dot').style.display=it.length?'':'none';$('#drop').innerHTML=`<div class="b" style="padding:6px 10px">通知（${it.length}）</div><div class="list">${it.map(x=>`<a class="li" href="#${x[1]}" style="text-decoration:none;color:inherit"><div class="lic" style="background:#eef1f4">${fi(x[2])}</div><div class="lt sm">${esc(x[0])}</div></a>`).join('')||'<div class="empty">沒有新通知</div>'}</div>`}
+addEventListener('hashchange',()=>{render(false);scrollTo(0,0);$('#side').classList.remove('open');$('#drop').classList.remove('on')});
+
+/* ============ 互動 ============ */
+const ACT={
+ close:closeModal,
+ navg(d,b){const open=NAVC.has(d.g);open?NAVC.delete(d.g):NAVC.add(d.g);saveNav();b.setAttribute('aria-expanded',open);const w=b.nextElementSibling;w.classList.toggle('closed',!open);w.querySelectorAll('a').forEach(a=>open?a.removeAttribute('tabindex'):a.setAttribute('tabindex','-1'))},
+ navall(d){if(d.v=='1')NAVC.clear();else ORDER.forEach(k=>NAVC.add(P[k].g));saveNav();nav()},ok(){if(onOk&&onOk()!==false)closeModal()},
+ tab(d){UI.tab[d.k]=d.v;render()},add(d){editItem(d.col,null)},edit(d){editItem(d.col,d.id)},del(d){delItem(d.col,d.id)},
+ mv(d){const a=DB[d.k],i=+d.i,j=i+ +d.d;[a[i],a[j]]=[a[j],a[i]];save();render();log('調整首頁排序：'+a[j].n)},
+ savemarq(){DB.home.marquee=$('#marq').value;save();log('更新首頁跑馬燈內容');render();toast('跑馬燈已更新')},
+ syncnews(d){const n=DB.notices.find(x=>x.id==d.id);DB.news.unshift({id:Math.max(...DB.news.map(x=>x.id))+1,d:TODAY,cat:'公車消息',t:n.t,status:'已發布',push:false,top:false,views:0});save();log('由異動公告發布消息：'+n.no+' 路');toast('已發布到最新消息')},
+ stops(d){const r=DB.routes.find(x=>x.id==d.id);const e=r.a.split(' - ');let h=0;for(const c of r.no)h=(h*31+c.charCodeAt(0))%997;const s=[e[0],...Array.from({length:r.stops-2},(_,i)=>APP.stops[(h+i*7)%APP.stops.length]),e[e.length-1]];
+   modal(`${esc(r.no)} 路站序（去程）`,`<div class="muted sm" style="margin-bottom:10px">${esc(r.op)} · 共 ${s.length} 站</div><ol style="margin:0;padding-left:22px;columns:2;column-gap:28px">${s.map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ol>`,null,{wide:true})},
+ sync(){toast('已同步 TDX 路線資料（模擬）');log('同步 TDX 路線資料')},
+ resync(d){const s=DB.srcs[+d.i];s.sync=Date.now();s.lat=Math.round(80+Math.random()*200);s.st='正常';s.hist.push(s.lat);s.hist.shift();save();render();toast(s.n+' 已重新同步')},
+ savecache(){DB.cache.ttl=+$('#c_ttl').value;DB.cache.retry=+$('#c_retry').value;save();log('更新離線快取設定');toast('設定已儲存')},
+ saveqr(){DB.qrCfg.refresh=+$('#q_ref').value;DB.qrCfg.offlineH=+$('#q_off').value;save();log('更新乘車碼參數');toast('乘車碼參數已儲存')},
+ order(d){const o=DB.orders.find(x=>x.id==d.id);modal('訂單 '+o.id,`<div class="list">${[['訂單時間',fdt(o.ts)],['會員',o.u],['商品',pkgOf(o.pkg).n],['金額',money(o.amt)],['支付管道',o.pay],['狀態',badge(o.st,ostC[o.st])],...(o.why?[['失敗原因',o.why]]:[])].map(x=>`<div class="li"><span class="muted" style="width:90px">${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>`,null)},
+ recheck(d){const o=DB.orders.find(x=>x.id==d.id);o.st='付款成功';pkgOf(o.pkg).sold++;save();log('重新查詢付款結果：'+o.id);render();toast('支付端回覆：付款成功')},
+ refund(d){const o=DB.orders.find(x=>x.id==d.id);confirmBox(`確定退款訂單 <b>${o.id}</b>（${money(o.amt)}）？<br><span class="muted sm">退款將退回 ${esc(o.pay)}，套票立即失效。</span>`,()=>{o.st='已退款';save();log('處理退款 '+o.id);render();toast('退款已送出')},'確認退款')},
+ csv(){const rows=[['訂單編號','時間','會員','商品','金額','支付','狀態'],...DB.orders.map(o=>[o.id,fdt(o.ts),o.u,pkgOf(o.pkg).n,o.amt,o.pay,o.st])];const b=new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='台中Go訂單_'+TODAY+'.csv';a.click();toast('已匯出 CSV')},
+ chat(d){const c=DB.chats.find(x=>x.id==d.id);const k=DB.kb.find(x=>x.k.split('|')[0]==c.intent);
+   modal('對話紀錄 #'+c.id,`<div class="muted sm" style="margin-bottom:12px">${c.u} · ${fdt(c.ts)}</div><div class="chat"><div class="bub a">您好，我是台中Go AI 客服小幫手，請問需要什麼協助？</div><div class="bub u">${esc(c.q)}</div><div class="bub a">${k?esc(k.r):'抱歉，我還不太理解您的問題，已為您轉接真人客服。'}</div>${c.reply?`<div class="bub a" style="background:#fff3e0">【真人客服】${esc(c.reply)}</div>`:''}</div>`,null,{wide:true})},
+ reply(d){const c=DB.chats.find(x=>x.id==d.id);modal('回覆使用者',`<div class="chat" style="margin-bottom:14px"><div class="bub u">${esc(c.q)}</div></div>${fields([{k:'reply',t:'真人客服回覆',type:'textarea',req:1}])}`,()=>{const o=readForm($('#modal'));if(!o)return false;c.reply=o.reply;c.st='已結案';save();log('回覆 AI 客服轉真人對話 #'+c.id);render();toast('已回覆並結案');return true},{okText:'送出回覆'})},
+ qmv(d){const a=DB.quick,i=+d.i,j=i+ +d.d;[a[i],a[j]]=[a[j],a[i]];render()},
+ qdel(d){DB.quick.splice(+d.i,1);render()},qadd(){DB.quick.push('新的快捷問題');render()},
+ qsave(){DB.quick=$$('[data-quick]').map(e=>e.value.trim()).filter(Boolean);save();log('更新 AI 快捷問題');render();toast('快捷問題已儲存')},
+ aitest(){const q=$('#aitest').value.trim();if(!q)return;UI.aiQ=q;const k=DB.kb.find(x=>new RegExp(x.k,'i').test(q));const o=$('#aiout');
+   o.insertAdjacentHTML('beforeend',`<div class="bub u">${esc(q)}</div><div class="bub a">${k?esc(k.r)+(k.a?`<div style="margin-top:6px"><span class="badge b-blue">→ ${esc(k.a)}</span></div>`:''):'（未命中知識庫）將轉接真人客服。'}<div class="muted sm" style="margin-top:4px">${k?'命中：'+esc(k.k.split('|')[0]):''}</div></div>`)},
+ sendpush(){const o=readForm($('#view'));if(!o)return;const later=!!o.when;DB.pushes.unshift({ts:later?+new Date(o.when):Date.now(),t:o.t,b:o.b,tg:o.tg,link:o.link,sent:later?0:reach(o.tg),open:0,st:later?'排程中':'已送出'});UI.draft=null;save();log('發送推播「'+o.t+'」');render();toast(later?'已排程推播':'推播已送出（模擬）')},
+ ban(d){const m=DB.members.find(x=>x.id==d.id);m.st=m.st=='正常'?'停權':'正常';save();log((m.st=='停權'?'停權':'恢復')+'會員 '+m.id);render();toast('會員狀態已更新')},
+ savesys(){const s=DB.sys,v=id=>$('#'+id)?.value;Object.assign(s,{ios:v('s_ios'),android:v('s_and'),minV:v('s_min'),notes:v('s_notes'),freq:+v('s_freq'),lang:v('s_lang'),maintMsg:v('s_mm')});save();log('更新 App 系統設定');toast('設定已儲存')},
+ reset(){confirmBox('確定將所有模擬資料重設為初始狀態？',()=>{DB=seed();save();render();toast('已重設')},'重設')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.preventDefault();ACT[b.dataset.act]?.(b.dataset,b);return}
+  if(e.target.closest('#bell')){$('#drop').classList.toggle('on');return}if(!e.target.closest('#drop'))$('#drop').classList.remove('on');
+  if(e.target.id=='mask')closeModal()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.sel){UI.tab[d.sel]=t.value;render();return}
+  if(!d.chg)return;const v=t.checked;
+  if(d.chg=='on'){const it=DB[d.col].find(x=>String(x.id)==d.id);it.on=v;log((v?'啟用':'停用')+'：'+it.n)}
+  else if(d.chg=='vis'){DB[d.k][+d.i].on=v;log((v?'顯示':'隱藏')+'首頁項目：'+DB[d.k][+d.i].n)}
+  else if(d.chg=='pay'){DB.pays.find(p=>p.n==d.n).on=v;log((v?'啟用':'停用')+'支付：'+d.n)}
+  else if(d.chg=='perm'){DB.perm[d.r][+d.i]=v?1:0;log('調整權限：'+d.r)}
+  else{const [o,k]=d.chg.split('.');DB[o][k]=v;log('變更設定：'+k)}
+  save();toast('已更新');render()});
+let qT;document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.q){UI.q[t.dataset.q]=t.value;clearTimeout(qT);qT=setTimeout(()=>{const pos=t.selectionStart;render();const n=$(`[data-q="${t.dataset.q}"]`);n.focus();n.setSelectionRange(pos,pos)},200)}
+  if(cur()=='push'&&t.dataset.k){UI.draft=UI.draft||{};UI.draft[t.dataset.k]=t.value;$('#pvt').textContent=UI.draft.t||'推播標題';$('#pvb').textContent=UI.draft.b||'推播內容會顯示在這裡';if(t.dataset.k=='tg')$('#reach').textContent='預估觸及 '+num(reach(t.value))+' 人'}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeModal();if(e.key=='Enter'&&e.target.id=='aitest')ACT.aitest();
+  if(e.key=='Enter'&&e.target.id=='gq')gsearch(e.target.value.trim())});
+$('#burger').onclick=()=>$('#side').classList.toggle('open');
+function gsearch(q){if(!q)return;const L=q.toLowerCase(),res=[];
+  DB.routes.filter(r=>(r.no+r.a).toLowerCase().includes(L)).forEach(r=>res.push(['路線',r.no+' '+r.a,'routes']));
+  DB.news.filter(n=>n.t.toLowerCase().includes(L)).forEach(n=>res.push(['消息',n.t,'news']));
+  DB.orders.filter(o=>(o.id+o.u).toLowerCase().includes(L)).slice(0,5).forEach(o=>res.push(['訂單',o.id+' · '+o.u,'orders']));
+  [...DB.spots,...DB.shops].filter(s=>s.n.toLowerCase().includes(L)).forEach(s=>res.push(['探索',s.n,'explore']));
+  modal(`搜尋「${esc(q)}」`,res.length?`<div class="list">${res.slice(0,20).map(r=>`<a class="li" href="#${r[2]}" data-act="close" onclick="location.hash='${r[2]}'" style="text-decoration:none;color:inherit">${badge(r[0],'teal')}<div class="lt">${esc(r[1])}</div>${fi('angle-small-right')}</a>`).join('')}</div>`:'<div class="empty">找不到符合的項目</div>',null)}
+render(false);
+</script>
+</body>
+</html>
